@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#08111f" />
+  <meta name="description" content="目標をクエストへ変換し、進捗・XP・報酬で行動を続ける目標達成RPG" />
+  <title>QUEST FORGE｜目標達成RPG</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="ambient ambient-a"></div>
+  <div class="ambient ambient-b"></div>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">QF</div>
+        <div><strong>QUEST FORGE</strong><span>Beginner Edition</span></div>
+      </div>
+
+      <nav class="nav-list" aria-label="メインメニュー">
+        <button class="nav-item active" data-view="dashboard">🏰 ダッシュボード</button>
+        <button class="nav-item" data-view="projects">🗺️ プロジェクト</button>
+        <button class="nav-item" data-view="quests">⚔️ クエスト</button>
+        <button class="nav-item" data-view="planner">🧭 今日の作戦</button>
+        <button class="nav-item" data-view="skills">🌳 スキルツリー</button>
+        <button class="nav-item" data-view="rewards">🎁 報酬</button>
+        <button class="nav-item" data-view="review">📊 振り返り</button>
+        <button class="nav-item" data-view="settings">⚙️ 設定</button>
+        <a class="nav-item" href="setup.html" style="text-decoration:none">🩺 接続診断</a>
+      </nav>
+
+      <div class="sidebar-panel">
+        <span class="eyebrow">TODAY</span>
+        <strong id="sidebar-date">---</strong>
+        <p>完璧な一日ではなく、次の一手をクリアする。</p>
+      </div>
+
+      <div class="sidebar-actions">
+        <button id="install-app" class="secondary small" hidden>アプリとして追加</button>
+        <button id="export-data" class="secondary small">バックアップ</button>
+        <label class="secondary small file-label">復元<input id="import-data" type="file" accept="application/json" hidden /></label>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">PLAYER STATUS</span>
+          <h1 id="page-title">冒険の拠点</h1>
+        </div>
+        <div class="player-mini">
+          <div class="mini-stat"><span>LEVEL</span><strong id="mini-level">1</strong></div>
+          <div class="mini-stat"><span>XP</span><strong id="mini-xp">0</strong></div>
+          <div class="mini-stat"><span>GOLD</span><strong id="mini-gold">0</strong></div>
+          <div class="mini-stat"><span>SHIELD</span><strong id="mini-shield">0</strong></div>
+          <button id="account-button" class="account-button" type="button">ログイン</button>
+          <span id="cloud-status" class="cloud-status" data-state="local">ローカル保存</span>
+          <div class="avatar">勇</div>
+        </div>
+      </header>
+
+      <section class="view active" id="view-dashboard">
+        <div id="empty-onboarding" class="hero-card onboarding-card" hidden>
+          <div class="hero-copy">
+            <span class="eyebrow">START NEW GAME</span>
+            <h2>目標を、毎日進められるクエストへ</h2>
+            <p>まずは目標を1つ登録するか、5分で終わるチュートリアルから操作を覚えましょう。</p>
+            <div class="hero-actions">
+              <button class="primary" data-open-project>目標を登録する</button>
+              <button id="start-tutorial" class="secondary">チュートリアル開始</button>
+            </div>
+          </div>
+          <div class="hero-visual"><div class="orb"><span>START</span></div><span>最初の冒険</span></div>
+        </div>
+
+        <div id="active-hero" class="hero-card">
+          <div class="hero-copy">
+            <div class="hero-title-row">
+              <span class="eyebrow">ACTIVE STORY</span>
+              <select id="active-project-select" aria-label="表示するプロジェクト"></select>
+            </div>
+            <h2 id="hero-project-title">プロジェクトを登録してください</h2>
+            <p id="hero-project-description">複数の目標を別々に管理できます。</p>
+            <div class="hero-actions">
+              <button class="primary" data-view-jump="planner">今日の作戦を立てる</button>
+              <button class="secondary" data-view-jump="quests">クエストを見る</button>
+            </div>
+          </div>
+          <div class="hero-visual"><div class="orb"><span id="hero-progress-number">0%</span></div><span>総合進捗</span></div>
+        </div>
+
+        <div class="metric-grid five">
+          <article class="metric-card"><span>実績進捗</span><strong id="actual-progress">0%</strong><div class="progress-track"><div id="actual-progress-bar" class="progress-fill"></div></div></article>
+          <article class="metric-card"><span>予定進捗</span><strong id="scheduled-progress">0%</strong><div class="progress-track muted"><div id="scheduled-progress-bar" class="progress-fill"></div></div></article>
+          <article class="metric-card"><span>予定との差</span><strong id="progress-gap">0%</strong><p id="progress-advice">目標を登録すると計算されます。</p></article>
+          <article class="metric-card"><span>連続達成</span><strong><span id="streak-days">0</span>日</strong><p id="streak-note">1日1クエストで継続</p></article>
+          <article class="metric-card"><span>今日の集中</span><strong><span id="today-minutes">0</span>分</strong><p id="today-xp">0XP獲得</p></article>
+        </div>
+
+        <div class="two-column">
+          <article class="panel boss-panel">
+            <div class="panel-heading"><div><span class="eyebrow">BOSS BATTLE</span><h3 id="boss-name">未出現</h3></div><span class="badge danger">MAIN BOSS</span></div>
+            <div class="boss-scene">
+              <div class="boss-icon">👾</div>
+              <div class="boss-info">
+                <div class="hp-label"><span>HP</span><strong id="boss-hp-label">0 / 0</strong></div>
+                <div class="hp-track"><div id="boss-hp-bar" class="hp-fill"></div></div>
+                <p id="boss-message">マイルストーンクエストを完了するとHPが減ります。</p>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel focus-panel">
+            <div class="panel-heading"><div><span class="eyebrow">FOCUS MODE</span><h3>集中タイマー</h3></div><span class="badge" id="timer-mode-label">25 MIN</span></div>
+            <select id="timer-quest-select" aria-label="集中するクエスト"></select>
+            <div class="timer" id="timer-display">25:00</div>
+            <div class="timer-controls"><button id="timer-start" class="primary">開始</button><button id="timer-pause" class="secondary">一時停止</button><button id="timer-reset" class="ghost">リセット</button></div>
+            <p class="subtle">完走すると集中XPを獲得し、作業時間が記録されます。</p>
+          </article>
+        </div>
+
+        <div class="two-column">
+          <article class="panel">
+            <div class="panel-heading"><div><span class="eyebrow">TODAY'S PLAN</span><h3>本日の優先クエスト</h3></div><button class="secondary small" data-view-jump="planner">作戦を再編</button></div>
+            <div id="dashboard-plan-list" class="quest-list"></div>
+          </article>
+          <article class="panel">
+            <div class="panel-heading"><div><span class="eyebrow">PROJECT MAP</span><h3>進行中の目標</h3></div><button class="secondary small" data-view-jump="projects">すべて見る</button></div>
+            <div id="dashboard-project-list" class="compact-project-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-projects">
+        <div class="section-heading-row">
+          <div class="section-intro compact"><span class="eyebrow">WORLD MAP</span><h2>プロジェクト管理</h2><p>仕事・学習・健康など、複数の目標を同時に保持できます。</p></div>
+          <button class="primary" data-open-project>＋ 新しい目標</button>
+        </div>
+        <div id="project-grid" class="project-grid"></div>
+      </section>
+
+      <section class="view" id="view-quests">
+        <div class="section-heading-row">
+          <div class="section-intro compact"><span class="eyebrow">QUEST BOARD</span><h2>クエスト一覧</h2><p>編集・サブタスク・繰り返し・並べ替えに対応しています。</p></div>
+          <button id="open-add-quest" class="primary">＋ クエスト追加</button>
+        </div>
+        <div class="toolbar panel soft-panel">
+          <select id="quest-project-filter" aria-label="プロジェクトで絞り込む"></select>
+          <button class="filter-chip active" data-filter="active">未完了</button>
+          <button class="filter-chip" data-filter="today">今日</button>
+          <button class="filter-chip" data-filter="recurring">繰り返し</button>
+          <button class="filter-chip" data-filter="completed">完了済み</button>
+          <button class="filter-chip" data-filter="all">すべて</button>
+        </div>
+        <div id="quest-list" class="quest-board"></div>
+      </section>
+
+      <section class="view" id="view-planner">
+        <div class="section-intro"><span class="eyebrow">DAILY STRATEGY</span><h2>体力と時間から、今日の勝ち筋を選ぶ</h2><p>全部を詰め込まず、今日使える資源の範囲で優先クエストを選びます。</p></div>
+        <div class="two-column form-layout">
+          <form id="planner-form" class="panel form-card">
+            <label>対象プロジェクト<select id="planner-project"></select></label>
+            <label>現在の体力 <span id="energy-label" class="inline-value">3 / 5</span><input id="planner-energy" type="range" min="1" max="5" value="3" /></label>
+            <label>使える時間（分）<input id="planner-minutes" type="number" min="10" max="720" step="5" value="120" /></label>
+            <label>今日の重点
+              <select id="planner-focus">
+                <option value="impact">成果への影響</option>
+                <option value="deadline">締切の近さ</option>
+                <option value="easy-start">始めやすさ</option>
+                <option value="balance">バランス</option>
+              </select>
+            </label>
+            <button type="submit" class="primary">今日の作戦を生成</button>
+            <button id="ai-replan" type="button" class="secondary">AIエンドポイントで再編</button>
+          </form>
+          <article class="panel">
+            <div class="panel-heading"><div><span class="eyebrow">MISSION LOADOUT</span><h3>選ばれたクエスト</h3></div><span id="plan-total" class="badge">0分</span></div>
+            <div id="planner-result" class="quest-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="view" id="view-skills">
+        <div class="section-intro"><span class="eyebrow">SKILL TREE</span><h2>積み上げた行動を、能力の成長として見る</h2><p>診断ではなく、どの種類の行動を継続してきたかを示す活動指標です。</p></div>
+        <div id="skill-tree" class="skill-grid"></div>
+      </section>
+
+      <section class="view" id="view-rewards">
+        <div class="section-heading-row">
+          <div class="section-intro compact"><span class="eyebrow">REWARD GUILD</span><h2>報酬・宝箱</h2><p>固定報酬を土台にして、ランダム報酬は追加の楽しみとして扱います。</p></div>
+          <button id="open-add-reward" class="primary">＋ 報酬を追加</button>
+        </div>
+        <div class="reward-summary">
+          <article class="panel chest-panel">
+            <div class="chest-art">🧰</div>
+            <div><span class="eyebrow">DAILY MYSTERY</span><h3>本日のミステリー宝箱</h3><p id="daily-chest-status">クエストを1件完了すると開けられます。</p></div>
+            <button id="open-daily-chest" class="primary">宝箱を開ける</button>
+          </article>
+          <article class="panel wallet-panel"><span>所持ゴールド</span><strong><span id="wallet-gold">0</span> G</strong><small>報酬との交換に使えます</small></article>
+          <article class="panel wallet-panel"><span>ストリークシールド</span><strong><span id="wallet-shields">0</span> 枚</strong><small>空白日を自動で保護します</small></article>
+        </div>
+        <div id="reward-shop" class="reward-grid"></div>
+        <article class="panel history-panel"><div class="panel-heading"><h3>交換履歴</h3><span class="badge">HISTORY</span></div><div id="purchase-history" class="history-list"></div></article>
+      </section>
+
+      <section class="view" id="view-review">
+        <div class="section-intro"><span class="eyebrow">WEEKLY REVIEW</span><h2>進展を数字と物語で振り返る</h2><p>結果だけでなく、復帰・集中・継続も前進として記録します。</p></div>
+        <div class="metric-grid four">
+          <article class="metric-card"><span>7日間XP</span><strong id="review-xp">0</strong><p>行動による獲得</p></article>
+          <article class="metric-card"><span>完了クエスト</span><strong id="review-completed">0</strong><p>7日間のクリア数</p></article>
+          <article class="metric-card"><span>集中時間</span><strong><span id="review-minutes">0</span>分</strong><p>フォーカス記録</p></article>
+          <article class="metric-card"><span>復帰回数</span><strong id="review-recovery">0</strong><p>リカバリー達成</p></article>
+        </div>
+        <article class="panel chart-panel"><div class="panel-heading"><h3>直近7日間のXP</h3><span class="badge">PROGRESS</span></div><div id="weekly-chart" class="bar-chart"></div></article>
+        <div class="two-column">
+          <article class="panel"><div class="panel-heading"><h3>週間サマリー</h3><div class="button-row"><button id="ai-weekly-review" class="secondary small">AIで分析</button><button id="copy-review" class="secondary small">コピー</button></div></div><div id="weekly-summary" class="summary-box"></div></article>
+          <article class="panel"><div class="panel-heading"><h3>最近の活動</h3><span class="badge">LOG</span></div><div id="activity-log" class="history-list"></div></article>
+        </div>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="section-intro"><span class="eyebrow">SYSTEM SETTINGS</span><h2>ゲームルールとAI接続</h2><p>AI連携は任意です。未設定でも内蔵の分解・作戦生成機能は動きます。</p></div>
+        <div class="settings-grid">
+          <form id="game-settings-form" class="panel form-card">
+            <div class="panel-heading"><h3>ゲーム設定</h3><span class="badge">LOCAL</span></div>
+            <label>集中タイマー（分）<input id="setting-timer" type="number" min="5" max="120" step="5" /></label>
+            <label>クエスト完了時の宝箱確率（％）<input id="setting-chest-rate" type="number" min="0" max="100" step="1" /></label>
+            <label>初期表示テーマ<select id="setting-theme"><option value="rpg">王道RPG</option><option value="business">経営シミュレーション</option><option value="space">宇宙開拓</option></select></label>
+            <button type="submit" class="primary">設定を保存</button>
+          </form>
+          <form id="ai-settings-form" class="panel form-card">
+            <div class="panel-heading"><h3>AIエンドポイント</h3><span class="badge">OPTIONAL</span></div>
+            <label>AIモード<select id="setting-ai-mode"><option value="builtin">内蔵スマート分解</option><option value="endpoint">外部AIエンドポイント</option></select></label>
+            <label>エンドポイントURL<input id="setting-ai-endpoint" type="url" placeholder="https://example.com/api/quest-forge" /></label>
+            <label>一時アクセストークン<input id="setting-ai-token" type="password" autocomplete="off" placeholder="ブラウザを閉じると消去" /></label>
+            <p class="notice">APIキーをHTMLへ直接埋め込まず、自分のサーバー側エンドポイントを接続する設計です。</p>
+            <button type="submit" class="primary">AI設定を保存</button>
+            <button id="test-ai-endpoint" type="button" class="secondary">接続テスト</button>
+          </form>
+          
+          <article class="panel form-card">
+            <div class="panel-heading"><h3>アカウント・クラウド同期</h3><span class="badge">CLOUD</span></div>
+            <p><strong id="account-email">未ログイン</strong></p>
+            <p id="cloud-status-detail" class="notice">ログインすると複数端末で同期できます。</p>
+            <div class="button-row"><button id="open-auth" type="button" class="primary">ログイン・登録</button><button id="sync-now" type="button" class="secondary" disabled>今すぐ同期</button><button id="sign-out" type="button" class="ghost" hidden>ログアウト</button></div>
+          </article>
+          <form id="notification-settings-form" class="panel form-card">
+            <div class="panel-heading"><h3>通知</h3><span class="badge">PUSH</span></div>
+            <p>公開版では、毎日8:00と19:00（日本時間）に通知できます。</p>
+            <label class="check-label"><input id="notify-morning" type="checkbox" checked /> 朝の作戦通知</label>
+            <label class="check-label"><input id="notify-evening" type="checkbox" checked /> 夜の振り返り通知</label>
+            <label class="check-label"><input id="notify-due" type="checkbox" checked /> 期限通知を許可</label>
+            <p>プッシュ状態：<strong id="push-status">未設定</strong></p>
+            <div class="button-row"><button type="submit" class="primary">通知設定を保存</button><button id="enable-push" type="button" class="secondary">プッシュ通知を有効化</button><button id="test-notification" type="button" class="ghost">テスト</button></div>
+          </form>
+          <article class="panel form-card">
+            <div class="panel-heading"><h3>データ管理</h3><span class="badge">BACKUP</span></div>
+            <p>データはこのブラウザ内へ保存されます。端末を変える場合はバックアップを使ってください。</p>
+            <button id="migrate-v1" class="secondary">旧版データを移行</button>
+            <button id="reset-data" class="ghost danger-text">すべて初期化</button>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="project-dialog" class="modal">
+    <form id="project-form" method="dialog" class="modal-card">
+      <input id="project-id" type="hidden" />
+      <div class="panel-heading"><div><span class="eyebrow">PROJECT EDITOR</span><h3 id="project-dialog-title">新しい目標</h3></div><button type="button" class="icon-button" data-close-dialog="project-dialog">×</button></div>
+      <label>目標名<input id="project-title" type="text" maxlength="100" required placeholder="例：自己実現プログラムの販売導線を完成させる" /></label>
+      <label>期限<input id="project-deadline" type="date" required /></label>
+      <label>完了条件・背景<textarea id="project-description" rows="5" maxlength="800" placeholder="何が完成すれば達成なのか、なぜ重要なのか"></textarea></label>
+      <div class="form-row"><label>世界観<select id="project-theme"><option value="rpg">王道RPG</option><option value="business">経営シミュレーション</option><option value="space">宇宙開拓</option></select></label><label>状態<select id="project-status"><option value="active">進行中</option><option value="paused">一時停止</option><option value="completed">達成済み</option></select></label></div>
+      <label class="check-label"><input id="project-generate-quests" type="checkbox" checked /> 初回登録時に8つのクエストを自動生成する</label>
+      <div class="modal-actions"><button type="button" class="secondary" data-close-dialog="project-dialog">キャンセル</button><button type="submit" class="primary">保存する</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="quest-dialog" class="modal">
+    <form id="quest-form" method="dialog" class="modal-card wide">
+      <input id="quest-id" type="hidden" />
+      <div class="panel-heading"><div><span class="eyebrow">QUEST EDITOR</span><h3 id="quest-dialog-title">クエスト追加</h3></div><button type="button" class="icon-button" data-close-dialog="quest-dialog">×</button></div>
+      <div class="form-row"><label>プロジェクト<select id="quest-project" required></select></label><label>親クエスト<select id="quest-parent"><option value="">なし</option></select></label></div>
+      <label>クエスト名<input id="quest-title" type="text" maxlength="120" required /></label>
+      <label>完了条件・メモ<textarea id="quest-notes" rows="3" maxlength="600"></textarea></label>
+      <div class="form-grid three"><label>カテゴリー<select id="quest-category"><option value="planning">企画力</option><option value="writing">文章力</option><option value="focus">集中力</option><option value="business">事業力</option><option value="health">健康管理</option><option value="emotion">感情管理</option><option value="recovery">復帰力</option></select></label><label>難易度<select id="quest-difficulty"><option value="E">E・5XP</option><option value="D">D・10XP</option><option value="C" selected>C・25XP</option><option value="B">B・50XP</option><option value="A">A・100XP</option><option value="S">S・300XP</option></select></label><label>優先度<select id="quest-priority"><option value="1">低</option><option value="2" selected>中</option><option value="3">高</option></select></label></div>
+      <div class="form-grid three"><label>所要時間（分）<input id="quest-minutes" type="number" min="5" max="480" step="5" value="25" /></label><label>期限<input id="quest-due" type="date" /></label><label>繰り返し<select id="quest-recurrence"><option value="none">なし</option><option value="daily">毎日</option><option value="weekdays">平日</option><option value="weekly">毎週</option></select></label></div>
+      <label id="weekly-day-wrap" hidden>毎週の曜日<select id="quest-weekly-day"><option value="0">日曜日</option><option value="1">月曜日</option><option value="2">火曜日</option><option value="3">水曜日</option><option value="4">木曜日</option><option value="5">金曜日</option><option value="6">土曜日</option></select></label>
+      <div class="modal-actions"><button type="button" class="secondary" data-close-dialog="quest-dialog">キャンセル</button><button type="submit" class="primary">保存する</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="reward-editor-dialog" class="modal">
+    <form id="reward-form" method="dialog" class="modal-card">
+      <input id="reward-id" type="hidden" />
+      <div class="panel-heading"><div><span class="eyebrow">REWARD EDITOR</span><h3>報酬を設定</h3></div><button type="button" class="icon-button" data-close-dialog="reward-editor-dialog">×</button></div>
+      <div class="form-row"><label>アイコン<input id="reward-icon" type="text" maxlength="4" value="🎁" /></label><label>必要ゴールド<input id="reward-cost" type="number" min="1" max="99999" value="100" required /></label></div>
+      <label>報酬名<input id="reward-title" type="text" maxlength="80" required /></label>
+      <label>説明<textarea id="reward-description" rows="3" maxlength="300"></textarea></label>
+      <div class="modal-actions"><button type="button" class="secondary" data-close-dialog="reward-editor-dialog">キャンセル</button><button type="submit" class="primary">保存する</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="message-dialog" class="modal">
+    <div class="modal-card reward-modal"><div class="reward-burst">✨</div><h3 id="message-title">報酬獲得</h3><p id="message-body"></p><button class="primary" data-close-dialog="message-dialog">閉じる</button></div>
+  </dialog>
+
+
+  <dialog id="auth-dialog" class="modal">
+    <div class="modal-card">
+      <div class="panel-heading"><div><span class="eyebrow">PLAYER ACCOUNT</span><h3>ログイン・新規登録</h3></div><button type="button" class="icon-button" data-close-dialog="auth-dialog">×</button></div>
+      <label>メールアドレス<input id="auth-email" type="email" autocomplete="email" required /></label>
+      <label>パスワード<input id="auth-password" type="password" autocomplete="current-password" minlength="8" required /></label>
+      <p id="auth-message" class="notice"></p>
+      <div class="modal-actions"><button id="auth-signup" type="button" class="secondary">新規登録</button><button id="auth-signin" type="button" class="primary">ログイン</button></div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="vendor/supabase.js"></script>
+  <script src="app.js"></script>
+  <script src="cloud.js"></script>
+</body>
+</html>

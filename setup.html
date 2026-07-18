@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#08111f" />
+  <title>QUEST FORGE｜初回セットアップ</title>
+  <style>
+    :root{color-scheme:dark;--bg:#07101d;--panel:#101c2d;--line:#2b3d55;--text:#f4f7fb;--muted:#aebbd0;--ok:#52d68a;--warn:#f3bd5b;--bad:#ff7a7a;--accent:#73a8ff}
+    *{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:radial-gradient(circle at 20% 0,#142a47 0,transparent 34%),var(--bg);color:var(--text);min-height:100vh}
+    main{width:min(920px,calc(100% - 32px));margin:48px auto}.hero,.card{background:rgba(16,28,45,.94);border:1px solid var(--line);border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.25)}.hero{padding:34px}.hero h1{font-size:clamp(30px,6vw,52px);margin:8px 0}.eyebrow{font-size:12px;letter-spacing:.18em;color:var(--accent);font-weight:800}.hero p{color:var(--muted);font-size:17px;line-height:1.8;max-width:680px}.progress{height:10px;background:#07101d;border-radius:999px;overflow:hidden;margin-top:22px}.progress>div{height:100%;width:0;background:linear-gradient(90deg,#73a8ff,#52d68a);transition:.35s}
+    .grid{display:grid;gap:16px;margin-top:18px}.card{padding:22px}.row{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}.step{display:flex;gap:14px}.num{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#182b43;font-weight:900;flex:none}.card h2{font-size:19px;margin:1px 0 8px}.card p{margin:0;color:var(--muted);line-height:1.65}.status{font-size:13px;font-weight:800;border:1px solid var(--line);border-radius:999px;padding:7px 11px;white-space:nowrap}.status.ok{color:var(--ok);border-color:rgba(82,214,138,.45)}.status.warn{color:var(--warn);border-color:rgba(243,189,91,.45)}.status.bad{color:var(--bad);border-color:rgba(255,122,122,.45)}
+    .details{margin-top:15px;padding:14px 16px;border-radius:14px;background:#091321;color:var(--muted);font-size:14px;line-height:1.7}.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}button,a.button{border:0;border-radius:13px;padding:13px 18px;font-weight:800;font-size:15px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}.primary{background:var(--accent);color:#06101c}.secondary{background:#17283e;color:var(--text);border:1px solid var(--line)}.primary[aria-disabled="true"]{opacity:.42;pointer-events:none}.footer{color:var(--muted);font-size:13px;text-align:center;padding:24px}.checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.check{padding:9px 11px;background:#0b1625;border-radius:10px;font-size:13px}.check.yes{color:var(--ok)}.check.no{color:var(--bad)}@media(max-width:620px){main{margin:20px auto}.hero{padding:24px}.row{display:block}.status{display:inline-block;margin-top:14px}.checklist{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <span class="eyebrow">BEGINNER SETUP</span>
+    <h1>QUEST FORGEを始める準備</h1>
+    <p>専門用語を覚える必要はありません。この画面が、データベース・AI・通知の設定状態を自動で確認します。</p>
+    <div class="progress"><div id="progress"></div></div>
+  </section>
+
+  <section class="grid">
+    <article class="card"><div class="row"><div class="step"><div class="num">1</div><div><h2>Supabase接続</h2><p>目標、クエスト、アカウント情報を安全に保存するための接続です。</p></div></div><span id="supabase-status" class="status warn">確認中</span></div><div id="supabase-detail" class="details">接続状態を確認しています…</div></article>
+    <article class="card"><div class="row"><div class="step"><div class="num">2</div><div><h2>AI接続</h2><p>目標を具体的なクエストへ分解するAIゲームマスターの設定です。</p></div></div><span id="ai-status" class="status warn">確認中</span></div><div id="ai-detail" class="details">環境変数を確認しています…</div></article>
+    <article class="card"><div class="row"><div class="step"><div class="num">3</div><div><h2>通知設定</h2><p>朝の作戦と夜の振り返り通知です。これは後から設定しても構いません。</p></div></div><span id="push-status" class="status warn">確認中</span></div><div id="push-detail" class="details">通知用の鍵を確認しています…</div></article>
+    <article class="card"><div class="row"><div class="step"><div class="num">4</div><div><h2>総合診断</h2><p>必須項目が揃ったら、アプリを開始できます。</p></div></div><span id="all-status" class="status warn">確認中</span></div><div id="env-list" class="checklist"></div><div class="actions"><button id="retry" class="secondary">もう一度確認</button><a id="launch" class="button primary" href="/" aria-disabled="true">QUEST FORGEを開始</a></div></article>
+  </section>
+  <p class="footer">秘密鍵の内容はこの画面に表示されません。設定済みかどうかだけを確認します。</p>
+</main>
+<script>
+const labels={supabaseUrl:"SUPABASE_URL",supabasePublishableKey:"SUPABASE_ANON_KEY",supabaseSecretKey:"SUPABASE_SERVICE_ROLE_KEY",openAiKey:"OPENAI_API_KEY",openAiModel:"OPENAI_MODEL（任意）",vapidPublicKey:"VAPID_PUBLIC_KEY",vapidPrivateKey:"VAPID_PRIVATE_KEY",vapidSubject:"VAPID_SUBJECT",cronSecret:"CRON_SECRET"};
+const setStatus=(id,text,type)=>{const e=document.getElementById(id);e.textContent=text;e.className=`status ${type}`};
+async function diagnose(){
+  setStatus("supabase-status","確認中","warn");setStatus("ai-status","確認中","warn");setStatus("push-status","確認中","warn");setStatus("all-status","確認中","warn");
+  try{
+    const r=await fetch("/api/setup-status",{cache:"no-store"});if(!r.ok)throw new Error(`HTTP ${r.status}`);const d=await r.json();
+    const supabaseOk=d.checks.supabaseUrl&&d.checks.supabasePublishableKey&&d.checks.supabaseSecretKey&&d.connection.supabaseReachable;
+    setStatus("supabase-status",supabaseOk?"接続OK":"要確認",supabaseOk?"ok":"bad");document.getElementById("supabase-detail").textContent=d.connection.supabaseMessage;
+    const aiOk=d.checks.openAiKey;setStatus("ai-status",aiOk?"設定OK":"未設定",aiOk?"ok":"bad");document.getElementById("ai-detail").textContent=aiOk?"OpenAI APIキーが設定されています。AIによる目標分解を利用できます。":"VercelにOPENAI_API_KEYを登録してください。";
+    setStatus("push-status",d.notificationsReady?"設定OK":"後で設定可",d.notificationsReady?"ok":"warn");document.getElementById("push-detail").textContent=d.notificationsReady?"通知に必要な設定が揃っています。":"通知用の設定が一部不足しています。アプリ本体は先に利用できます。";
+    setStatus("all-status",d.ready?"開始できます":"設定が必要",d.ready?"ok":"bad");document.getElementById("progress").style.width=d.ready?(d.notificationsReady?"100%":"80%"):"35%";
+    document.getElementById("launch").setAttribute("aria-disabled",d.ready?"false":"true");
+    document.getElementById("env-list").innerHTML=Object.entries(d.checks).map(([k,v])=>`<div class="check ${v?"yes":"no"}">${v?"✓":"×"} ${labels[k]||k}</div>`).join("");
+  }catch(e){setStatus("all-status","診断失敗","bad");document.getElementById("supabase-detail").textContent="診断APIへ接続できませんでした。Vercelへの公開後に、もう一度確認してください。";document.getElementById("env-list").innerHTML=`<div class="check no">${e.message}</div>`;}
+}
+document.getElementById("retry").addEventListener("click",diagnose);diagnose();
+</script>
+</body>
+</html>

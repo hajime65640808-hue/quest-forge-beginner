@@ -1,0 +1,10 @@
+{
+  "name": "QUEST FORGE 3｜目標達成RPG",
+  "short_name": "QUEST FORGE",
+  "description": "AI・クラウド同期・通知に対応した目標達成RPG",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#08111f",
+  "theme_color": "#08111f",
+  "icons": [{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
