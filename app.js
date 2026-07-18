@@ -50,8 +50,35 @@
     aiReviews: {},
     settings: { timerMinutes: 25, chestRate: 25, aiMode: "endpoint", aiEndpoint: "/api/ai", theme: "rpg" },
     timer: { seconds: 1500, questId: null },
+    goalKeeper: {
+      logs: {},
+      lastCheckAt: null,
+      notifications: {
+        enabled: false,
+        morning: { on: true, time: "08:00" },
+        noon: { on: true, time: "12:00" },
+        evening: { on: true, time: "20:00" }
+      }
+    },
     createdAt: new Date().toISOString()
   });
+
+  const GOAL_KEEPER_PROJECT_DEFAULTS = { gkReason: "", gkFuture: "", gkLoss: "", gkMantra: "", gkFirstStep: "", gkPrimary: false };
+  function normalizeGoalKeeper(raw) {
+    const base = defaultState().goalKeeper;
+    if (!raw || typeof raw !== "object") return base;
+    const notif = raw.notifications && typeof raw.notifications === "object" ? raw.notifications : {};
+    return {
+      logs: raw.logs && typeof raw.logs === "object" ? raw.logs : {},
+      lastCheckAt: raw.lastCheckAt || null,
+      notifications: {
+        enabled: Boolean(notif.enabled),
+        morning: { on: notif.morning?.on !== false, time: notif.morning?.time || "08:00" },
+        noon: { on: notif.noon?.on !== false, time: notif.noon?.time || "12:00" },
+        evening: { on: notif.evening?.on !== false, time: notif.evening?.time || "20:00" }
+      }
+    };
+  }
 
   let state = loadState();
   let currentQuestFilter = "active";
@@ -110,7 +137,7 @@
     return {
       ...base,
       ...raw,
-      projects: Array.isArray(raw.projects) ? raw.projects : [],
+      projects: Array.isArray(raw.projects) ? raw.projects.map(p => ({ ...GOAL_KEEPER_PROJECT_DEFAULTS, ...p })) : [],
       quests: Array.isArray(raw.quests) ? raw.quests.map(q => ({ completions: [], recurrence: "none", weeklyDay: 1, priority: 2, estimatedMinutes: 25, parentId: null, notes: "", order: 0, ...q })) : [],
       transactions: Array.isArray(raw.transactions) ? raw.transactions : [],
       rewards: Array.isArray(raw.rewards) && raw.rewards.length ? raw.rewards : structuredClone(DEFAULT_REWARDS),
@@ -119,7 +146,8 @@
       dailyPlans: raw.dailyPlans && typeof raw.dailyPlans === "object" ? raw.dailyPlans : {},
       aiReviews: raw.aiReviews && typeof raw.aiReviews === "object" ? raw.aiReviews : {},
       settings: { ...base.settings, ...(raw.settings || {}) },
-      timer: { ...base.timer, ...(raw.timer || {}) }
+      timer: { ...base.timer, ...(raw.timer || {}) },
+      goalKeeper: normalizeGoalKeeper(raw.goalKeeper)
     };
   }
 
@@ -501,7 +529,7 @@
   function navigate(view) {
     $$(".view").forEach(v => v.classList.toggle("active", v.id === `view-${view}`));
     $$(".nav-item").forEach(n => n.classList.toggle("active", n.dataset.view === view));
-    const names = { dashboard:"冒険の拠点",projects:"プロジェクト",quests:"クエストボード",planner:"今日の作戦",skills:"スキルツリー",rewards:"報酬ギルド",review:"週間レビュー",settings:"システム設定" };
+    const names = { dashboard:"冒険の拠点",projects:"プロジェクト",quests:"クエストボード",planner:"今日の作戦",skills:"スキルツリー",rewards:"報酬ギルド",review:"週間レビュー",settings:"システム設定",goalkeeper:"目標保持（Goal Keeper）" };
     $("#page-title").textContent = names[view] || "QUEST FORGE 2";
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -531,7 +559,7 @@
     $("#active-project-select").innerHTML = projectOptions(false);
     if (project) $("#active-project-select").value = project.id;
     const stats = getProjectStats(project);
-    $("#hero-project-title").textContent = project?.title || "プロジェクトを登録してください";
+    $("#hero-project-title").textContent = project?.title || "��ロジェクトを登録してください";
     $("#hero-project-description").textContent = project?.description || "複数の目標を別々に管理できます。";
     $("#hero-progress-number").textContent = `${stats.actual}%`;
     $("#actual-progress").textContent = `${stats.actual}%`; $("#scheduled-progress").textContent = `${stats.scheduled}%`;
@@ -667,6 +695,7 @@
   function render() {
     if (!state.activeProjectId && state.projects.length) state.activeProjectId = state.projects[0].id;
     renderSelects(); renderHeader(); renderDashboard(); renderProjects(); renderQuests(); renderPlanner(); renderSkills(); renderRewards(); renderReview(); renderSettings(); renderTimer(); saveState();
+    try { document.dispatchEvent(new CustomEvent("questforge:render")); } catch { /* ignore */ }
   }
 
   function openProjectDialog(project = null) {
@@ -674,6 +703,12 @@
     $("#project-title").value = project?.title || ""; $("#project-description").value = project?.description || "";
     $("#project-deadline").value = project?.deadline || addDays(today(),30); $("#project-theme").value = project?.theme || state.settings.theme; $("#project-status").value = project?.status || "active";
     $("#project-generate-quests").checked = !project; $("#project-generate-quests").disabled = Boolean(project);
+    $("#project-gk-reason").value = project?.gkReason || "";
+    $("#project-gk-future").value = project?.gkFuture || "";
+    $("#project-gk-loss").value = project?.gkLoss || "";
+    $("#project-gk-mantra").value = project?.gkMantra || "";
+    $("#project-gk-firststep").value = project?.gkFirstStep || "";
+    $("#project-gk-primary").checked = Boolean(project?.gkPrimary);
     $("#project-dialog").showModal();
   }
   function updateParentOptions(projectId, editingId = "") {
@@ -727,8 +762,9 @@
 
   async function saveProject(event) {
     event.preventDefault(); const id=$("#project-id").value; const existing=getProject(id);
-    const project={id:id||uid(),title:$("#project-title").value.trim(),description:$("#project-description").value.trim(),deadline:$("#project-deadline").value,theme:$("#project-theme").value,status:$("#project-status").value,createdAt:existing?.createdAt||today()};
+    const project={id:id||uid(),title:$("#project-title").value.trim(),description:$("#project-description").value.trim(),deadline:$("#project-deadline").value,theme:$("#project-theme").value,status:$("#project-status").value,createdAt:existing?.createdAt||today(),gkReason:$("#project-gk-reason").value.trim(),gkFuture:$("#project-gk-future").value.trim(),gkLoss:$("#project-gk-loss").value.trim(),gkMantra:$("#project-gk-mantra").value.trim(),gkFirstStep:$("#project-gk-firststep").value.trim(),gkPrimary:$("#project-gk-primary").checked};
     if(!project.title||!project.deadline)return; if(project.deadline<today()){showToast("期限は今日以降に設定してください。","error");return;}
+    if(project.gkPrimary)state.projects.forEach(p=>{if(p.id!==project.id)p.gkPrimary=false;});
     if(existing)Object.assign(existing,project);else{state.projects.push(project);state.activeProjectId=project.id;if($("#project-generate-quests").checked){const generated=await generateQuestsForProject(project);state.quests.push(...generated);}}
     $("#project-dialog").close();showToast(existing?"目標を更新しました。":"新しい冒険を開始しました。","success");render();
   }
@@ -773,7 +809,11 @@
   window.QuestForgeApp = {
     getState: () => structuredClone(state),
     replaceState: (nextState) => { state = normalizeState(nextState); state.version = 3; render(); },
-    showToast, showMessage, render, saveState
+    showToast, showMessage, render, saveState,
+    raw: () => state,
+    commit: () => { saveState(); render(); },
+    navigate,
+    helpers: { today, dateKey, addDays, daysBetween, formatDate, formatDateTime, escapeHtml, uid, activeProject, getProject }
   };
 
   function initialize() {

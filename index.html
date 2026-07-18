@@ -24,6 +24,7 @@
         <button class="nav-item" data-view="projects">🗺️ プロジェクト</button>
         <button class="nav-item" data-view="quests">⚔️ クエスト</button>
         <button class="nav-item" data-view="planner">🧭 今日の作戦</button>
+        <button class="nav-item" data-view="goalkeeper">🎯 目標保持</button>
         <button class="nav-item" data-view="skills">🌳 スキルツリー</button>
         <button class="nav-item" data-view="rewards">🎁 報酬</button>
         <button class="nav-item" data-view="review">📊 振り返り</button>
@@ -98,6 +99,11 @@
           <article class="metric-card"><span>連続達成</span><strong><span id="streak-days">0</span>日</strong><p id="streak-note">1日1クエストで継続</p></article>
           <article class="metric-card"><span>今日の集中</span><strong><span id="today-minutes">0</span>分</strong><p id="today-xp">0XP獲得</p></article>
         </div>
+
+        <article class="panel gk-dashboard-panel" id="gk-dashboard">
+          <div class="panel-heading"><div><span class="eyebrow">GOAL KEEPER</span><h3>今日の目標接続</h3></div><span class="badge" id="gk-dash-mode">—</span></div>
+          <div id="gk-dashboard-body"></div>
+        </article>
 
         <div class="two-column">
           <article class="panel boss-panel">
@@ -180,6 +186,17 @@
             <div id="planner-result" class="quest-list"></div>
           </article>
         </div>
+      </section>
+
+      <section class="view" id="view-goalkeeper">
+        <div class="section-heading-row">
+          <div class="section-intro compact"><span class="eyebrow">GOAL KEEPER</span><h2>目標保持モード</h2><p>目標を、毎日の注意・意味・行動へ戻し続けます。リマインダーではなく、接続を取り戻す場所です。</p></div>
+          <div class="button-row">
+            <button class="secondary small" data-gk="open-brief">朝のブリーフ</button>
+            <button class="secondary small" data-gk="open-evening">夜の振り返り</button>
+          </div>
+        </div>
+        <div id="gk-view"></div>
       </section>
 
       <section class="view" id="view-skills">
@@ -275,6 +292,15 @@
       <label>完了条件・背景<textarea id="project-description" rows="5" maxlength="800" placeholder="何が完成すれば達成なのか、なぜ重要なのか"></textarea></label>
       <div class="form-row"><label>世界観<select id="project-theme"><option value="rpg">王道RPG</option><option value="business">経営シミュレーション</option><option value="space">宇宙開拓</option></select></label><label>状態<select id="project-status"><option value="active">進行中</option><option value="paused">一時停止</option><option value="completed">達成済み</option></select></label></div>
       <label class="check-label"><input id="project-generate-quests" type="checkbox" checked /> 初回登録時に8つのクエストを自動生成する</label>
+      <details class="gk-fieldset">
+        <summary><span class="eyebrow">GOAL KEEPER</span> 目標保持情報（任意・後から変更可）</summary>
+        <label>達成理由<textarea id="project-gk-reason" rows="2" maxlength="400" placeholder="なぜこの目標を達成したいのか"></textarea></label>
+        <label>達成後に得られる未来<textarea id="project-gk-future" rows="2" maxlength="400" placeholder="達成した先にある景色・状態"></textarea></label>
+        <label>達成できなかった場合に失うもの<textarea id="project-gk-loss" rows="2" maxlength="400" placeholder="行動しなかった場合の代償"></textarea></label>
+        <label>毎日思い出したい言葉<input id="project-gk-mantra" type="text" maxlength="120" placeholder="自分を目標へ戻す一言" /></label>
+        <label>最初の一歩<input id="project-gk-firststep" type="text" maxlength="200" placeholder="今日できる最小の一歩" /></label>
+        <label class="check-label"><input id="project-gk-primary" type="checkbox" /> この目標を最重要目標にする</label>
+      </details>
       <div class="modal-actions"><button type="button" class="secondary" data-close-dialog="project-dialog">キャンセル</button><button type="submit" class="primary">保存する</button></div>
     </form>
   </dialog>
@@ -319,9 +345,50 @@
     </div>
   </dialog>
 
+  <dialog id="gk-brief-dialog" class="modal">
+    <div class="modal-card">
+      <div class="panel-heading"><div><span class="eyebrow" id="gk-brief-eyebrow">MORNING BRIEF</span><h3 id="gk-brief-title">今日の目標ブリーフ</h3></div><button type="button" class="icon-button" data-close-dialog="gk-brief-dialog">×</button></div>
+      <div id="gk-brief-body"></div>
+      <form id="gk-brief-form" method="dialog">
+        <label>今日、この目標のために何をしますか？<textarea id="gk-brief-step" rows="2" maxlength="200" placeholder="今日の一歩を入力"></textarea></label>
+        <div class="modal-actions"><button type="button" class="secondary" data-close-dialog="gk-brief-dialog">後で</button><button type="submit" class="primary">今日の一歩を保存</button></div>
+      </form>
+    </div>
+  </dialog>
+
+  <dialog id="gk-evening-dialog" class="modal">
+    <form id="gk-evening-form" method="dialog" class="modal-card">
+      <div class="panel-heading"><div><span class="eyebrow">EVENING REVIEW</span><h3>夜の振り返り</h3></div><button type="button" class="icon-button" data-close-dialog="gk-evening-dialog">×</button></div>
+      <div id="gk-evening-context" class="gk-note"></div>
+      <label>今日、目標のために何をしたか<textarea id="gk-eve-did" rows="3" maxlength="500"></textarea></label>
+      <div class="form-row">
+        <label>取り組んだ時間（分）<input id="gk-eve-minutes" type="number" min="0" max="1440" step="5" value="0" /></label>
+        <label class="check-label"><input id="gk-eve-stepdone" type="checkbox" /> 今日の一歩を完了した</label>
+      </div>
+      <label>明日の一歩<input id="gk-eve-tomorrow" type="text" maxlength="200" placeholder="明日、最初にやること" /></label>
+      <label>気づき<textarea id="gk-eve-insight" rows="2" maxlength="500"></textarea></label>
+      <div class="modal-actions"><button type="button" class="secondary" data-close-dialog="gk-evening-dialog">キャンセル</button><button type="submit" class="primary">記録を保存</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="gk-recovery-dialog" class="modal">
+    <div class="modal-card">
+      <div class="panel-heading"><div><span class="eyebrow">RECOVERY</span><h3>目標への接続を取り戻す</h3></div><button type="button" class="icon-button" data-close-dialog="gk-recovery-dialog">×</button></div>
+      <p class="gk-recovery-message">この目標との接続が弱くなっています。<br/>目標を諦めたのではなく、日常に埋もれている可能性があります。</p>
+      <div class="gk-recovery-options">
+        <button class="secondary" data-gk="recovery-choice" data-choice="resume5">5分だけ再開する</button>
+        <button class="secondary" data-gk="recovery-choice" data-choice="smaller">次の行動を小さくする</button>
+        <button class="secondary" data-gk="recovery-choice" data-choice="deadline">期限を見直す</button>
+        <button class="secondary" data-gk="recovery-choice" data-choice="pause">目標を一時停止する</button>
+        <button class="secondary" data-gk="recovery-choice" data-choice="review">目標自体を見直す</button>
+      </div>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="vendor/supabase.js"></script>
   <script src="app.js"></script>
+  <script src="goalkeeper.js"></script>
   <script src="cloud.js"></script>
 </body>
 </html>
